@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Money Lending Management</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2d3748;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .form-section {
+            padding: 30px;
+            background: #f7fafc;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #2d3748;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #e53e3e;
+            transform: translateY(-2px);
+        }
+
+        .button-group {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .records-section {
+            padding: 30px;
+        }
+
+        .records-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #2d3748;
+            color: white;
+            padding: 15px;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        tr:hover {
+            background: #f7fafc;
+        }
+
+        .status {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-active {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-paid {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .status-overdue {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #a0aec0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .action-buttons button {
+            white-space: nowrap;
+        }
+
+        small {
+            color: #718096;
+            font-size: 0.85em;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 50px auto;
+            padding: 0;
+            border-radius: 10px;
+            max-width: 600px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            background: #2d3748;
+            color: white;
+            padding: 20px;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .close {
+            color: white;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #cbd5e0;
+        }
+
+        .payment-history {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .payment-item {
+            background: #f7fafc;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+
+        .payment-item strong {
+            color: #2d3748;
+        }
+
+        .accounting-section {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .accounting-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .accounting-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .accounting-card h4 {
+            margin: 0 0 10px 0;
+            color: #2d3748;
+            font-size: 0.9em;
+        }
+
+        .accounting-card .amount {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Money Lending Management System</h1>
+            <p>Track your loans and payments efficiently</p>
+        </div>
+
+        <div class="form-section">
+            <h2 style="margin-bottom: 20px; color: #2d3748;">Add New Loan Record</h2>
+            <form id="loanForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="borrowerName">Borrower Name *</label>
+                        <input type="text" id="borrowerName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loanAmount">Loan Amount *</label>
+                        <input type="number" id="loanAmount" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="interestRate">Interest Rate (%) *</label>
+                        <input type="number" id="interestRate" step="0.01" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="loanDate">Loan Date *</label>
+                        <input type="date" id="loanDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dueDate">Due Date *</label>
+                        <input type="date" id="dueDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Status *</label>
+                        <select id="status" required>
+                            <option value="Active">Active</option>
+                            <option value="Paid">Paid</option>
+                            <option value="Overdue">Overdue</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="phone">Borrower Phone Number</label>
+                        <input type="tel" id="phone" placeholder="+1234567890">
+                    </div>
+                    <div class="form-group">
+                        <label for="borrowerEmail">Borrower Email</label>
+                        <input type="email" id="borrowerEmail" placeholder="borrower@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="notes">Notes</label>
+                        <input type="text" id="notes">
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #2d3748;">Guarantor Details</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="guarantorName">Guarantor Name</label>
+                        <input type="text" id="guarantorName">
+                    </div>
+                    <div class="form-group">
+                        <label for="guarantorPhone">Guarantor Phone</label>
+                        <input type="tel" id="guarantorPhone" placeholder="+1234567890">
+                    </div>
+                    <div class="form-group">
+                        <label for="guarantorEmail">Guarantor Email</label>
+                        <input type="email" id="guarantorEmail" placeholder="guarantor@email.com">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="guarantorAddress">Guarantor Address</label>
+                        <input type="text" id="guarantorAddress">
+                    </div>
+                    <div class="form-group">
+                        <label for="guarantorRelation">Relation to Borrower</label>
+                        <input type="text" id="guarantorRelation" placeholder="e.g., Friend, Family, Business Partner">
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #2d3748;">Lender Email Configuration</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="lenderEmail">Lender Email (for notifications) *</label>
+                        <input type="email" id="lenderEmail" placeholder="your-email@example.com" required>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">Add Loan Record</button>
+                    <button type="button" class="btn btn-success" onclick="exportToExcel()">📥 Export to Excel</button>
+                    <button type="button" class="btn btn-danger" onclick="clearAllData()">🗑️ Clear All Data</button>
+                    <button type="button" class="btn" style="background: #3182ce; color: white;" onclick="showAccountingReport()">📊 Accounting Report</button>
+                </div>
+
+                <div style="margin-top: 20px; padding: 15px; background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 5px;">
+                    <strong>ℹ️ Notification Info:</strong>
+                    <p style="margin-top: 10px; color: #856404;">When you add a loan record, the system will:</p>
+                    <ul style="margin-left: 20px; margin-top: 10px; color: #856404;">
+                        <li>Generate an invoice PDF automatically</li>
+                        <li>Send email notification to the lender email</li>
+                        <li>Provide WhatsApp notification links for borrower and guarantor</li>
+                    </ul>
+                </div>
+            </form>
+        </div>
+
+        <div class="records-section">
+            <div class="stats" id="stats"></div>
+            
+            <div class="records-header">
+                <h2 style="color: #2d3748;">Loan Records</h2>
+                <span id="recordCount" style="color: #718096;"></span>
+            </div>
+            
+            <div id="tableContainer"></div>
+        </div>
+    </div>
+
+    <!-- Payment Collection Modal -->
+    <div id="paymentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="closePaymentModal()">&times;</span>
+                <h2>Record Payment</h2>
+            </div>
+            <div class="modal-body">
+                <div id="loanSummary"></div>
+                
+                <form id="paymentForm" style="margin-top: 20px;">
+                    <div class="form-group">
+                        <label for="paymentAmount">Payment Amount *</label>
+                        <input type="number" id="paymentAmount" step="0.01" required>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="paymentDate">Payment Date *</label>
+                            <input type="date" id="paymentDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="paymentType">Payment Type *</label>
+                            <select id="paymentType" required>
+                                <option value="Principal">Principal</option>
+                                <option value="Interest">Interest</option>
+                                <option value="Both">Both (Principal + Interest)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="paymentMethod">Payment Method *</label>
+                        <select id="paymentMethod" required>
+                            <option value="Cash">Cash</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Cheque">Cheque</option>
+                            <option value="Online">Online Payment</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="paymentNote">Payment Note</label>
+                        <input type="text" id="paymentNote" placeholder="Optional note about this payment">
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-primary">Record Payment</button>
+                        <button type="button" class="btn btn-danger" onclick="closePaymentModal()">Cancel</button>
+                    </div>
+                </form>
+
+                <div class="payment-history" id="paymentHistory"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accounting Report Modal -->
+    <div id="accountingModal" class="modal">
+        <div class="modal-content" style="max-width: 1000px;">
+            <div class="modal-header">
+                <span class="close" onclick="closeAccountingModal()">&times;</span>
+                <h2>📊 Accounting & Financial Report</h2>
+            </div>
+            <div class="modal-body">
+                <div id="accountingReport"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize data from localStorage
+        let loanRecords = JSON.parse(localStorage.getItem('loanRecords')) || [];
+        let currentLoanForPayment = null;
+
+        // Set today's date as default
+        document.getElementById('loanDate').valueAsDate = new Date();
+
+        // Form submission
+        document.getElementById('loanForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const newLoan = {
+                id: Date.now(),
+                borrowerName: document.getElementById('borrowerName').value,
+                loanAmount: parseFloat(document.getElementById('loanAmount').value),
+                interestRate: parseFloat(document.getElementById('interestRate').value),
+                loanDate: document.getElementById('loanDate').value,
+                dueDate: document.getElementById('dueDate').value,
+                status: document.getElementById('status').value,
+                phone: document.getElementById('phone').value,
+                borrowerEmail: document.getElementById('borrowerEmail').value,
+                notes: document.getElementById('notes').value,
+                guarantorName: document.getElementById('guarantorName').value,
+                guarantorPhone: document.getElementById('guarantorPhone').value,
+                guarantorEmail: document.getElementById('guarantorEmail').value,
+                guarantorAddress: document.getElementById('guarantorAddress').value,
+                guarantorRelation: document.getElementById('guarantorRelation').value,
+                lenderEmail: document.getElementById('lenderEmail').value,
+                dateAdded: new Date().toISOString(),
+                invoiceNumber: 'INV-' + Date.now(),
+                payments: [], // Track all payments
+                principalPaid: 0,
+                interestPaid: 0
+            };
+
+            // Calculate interest amount
+            newLoan.interestAmount = (newLoan.loanAmount * newLoan.interestRate / 100).toFixed(2);
+            newLoan.totalAmount = (parseFloat(newLoan.loanAmount) + parseFloat(newLoan.interestAmount)).toFixed(2);
+
+            loanRecords.push(newLoan);
+            saveToLocalStorage();
+            displayRecords();
+            
+            // Generate invoice
+            generateInvoice(newLoan);
+            
+            // Send notifications
+            sendEmailNotification(newLoan);
+            sendWhatsAppNotifications(newLoan);
+            
+            this.reset();
+            document.getElementById('loanDate').valueAsDate = new Date();
+            
+            alert('Loan record added successfully!\n\n✅ Invoice generated\n✅ Email notification prepared\n✅ WhatsApp notifications ready');
+        });
+
+        // Save to localStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('loanRecords', JSON.stringify(loanRecords));
+        }
+
+        // Display records in table
+        function displayRecords() {
+            const tableContainer = document.getElementById('tableContainer');
+            const recordCount = document.getElementById('recordCount');
+            
+            if (loanRecords.length === 0) {
+                tableContainer.innerHTML = '<div class="empty-state"><h3>No loan records yet</h3><p>Add your first loan record using the form above</p></div>';
+                recordCount.textContent = '';
+                displayStats();
+                return;
+            }
+
+            recordCount.textContent = `Total Records: ${loanRecords.length}`;
+
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Borrower Name</th>
+                            <th>Loan Amount</th>
+                            <th>Interest Rate</th>
+                            <th>Interest Amount</th>
+                            <th>Total Amount</th>
+                            <th>Loan Date</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                            <th>Guarantor</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            loanRecords.forEach(loan => {
+                const statusClass = loan.status === 'Active' ? 'status-active' : 
+                                  loan.status === 'Paid' ? 'status-paid' : 'status-overdue';
+                
+                const guarantorInfo = loan.guarantorName ? 
+                    `${loan.guarantorName}<br><small>${loan.guarantorPhone || ''}</small>` : 
+                    '-';
+                
+                tableHTML += `
+                    <tr>
+                        <td><strong>${loan.borrowerName}</strong><br><small>${loan.phone || ''}</small></td>
+                        <td>$${parseFloat(loan.loanAmount).toFixed(2)}</td>
+                        <td>${loan.interestRate}%</td>
+                        <td>$${loan.interestAmount}</td>
+                        <td><strong>$${loan.totalAmount}</strong></td>
+                        <td>${new Date(loan.loanDate).toLocaleDateString()}</td>
+                        <td>${new Date(loan.dueDate).toLocaleDateString()}</td>
+                        <td><span class="status ${statusClass}">${loan.status}</span></td>
+                        <td>${guarantorInfo}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;" onclick='generateInvoice(${JSON.stringify(loan).replace(/'/g, "&#39;")})'>📄 Invoice</button>
+                                <button class="btn" style="background: #48bb78; color: white; padding: 5px 10px; font-size: 12px;" onclick='openPaymentModal(${JSON.stringify(loan).replace(/'/g, "&#39;")})'>💰 Payment</button>
+                                <button class="btn btn-success" style="padding: 5px 10px; font-size: 12px;" onclick='sendWhatsAppNotifications(${JSON.stringify(loan).replace(/'/g, "&#39;")})'>📱 WhatsApp</button>
+                                <button class="btn btn-success" style="padding: 5px 10px; font-size: 12px;" onclick='sendEmailNotification(${JSON.stringify(loan).replace(/'/g, "&#39;")})'>📧 Email</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += '</tbody></table>';
+            tableContainer.innerHTML = tableHTML;
+            displayStats();
+        }
+
+        // Display statistics
+        function displayStats() {
+            const statsContainer = document.getElementById('stats');
+            
+            const totalLent = loanRecords.reduce((sum, loan) => sum + parseFloat(loan.loanAmount), 0);
+            const totalInterest = loanRecords.reduce((sum, loan) => sum + parseFloat(loan.interestAmount), 0);
+            const totalExpected = loanRecords.reduce((sum, loan) => sum + parseFloat(loan.totalAmount), 0);
+            const activeLoans = loanRecords.filter(loan => loan.status === 'Active').length;
+
+            statsContainer.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">Total Lent</div>
+                    <div class="stat-value">$${totalLent.toFixed(2)}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Interest</div>
+                    <div class="stat-value">$${totalInterest.toFixed(2)}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Expected</div>
+                    <div class="stat-value">$${totalExpected.toFixed(2)}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Active Loans</div>
+                    <div class="stat-value">${activeLoans}</div>
+                </div>
+            `;
+        }
+
+        // Export to Excel
+        function exportToExcel() {
+            if (loanRecords.length === 0) {
+                alert('No records to export!');
+                return;
+            }
+
+            // Prepare data for Excel
+            const excelData = loanRecords.map(loan => ({
+                'Invoice Number': loan.invoiceNumber || 'INV-' + loan.id,
+                'Borrower Name': loan.borrowerName,
+                'Borrower Phone': loan.phone || '',
+                'Borrower Email': loan.borrowerEmail || '',
+                'Loan Amount': parseFloat(loan.loanAmount),
+                'Interest Rate (%)': loan.interestRate,
+                'Interest Amount': parseFloat(loan.interestAmount),
+                'Total Amount': parseFloat(loan.totalAmount),
+                'Loan Date': loan.loanDate,
+                'Due Date': loan.dueDate,
+                'Status': loan.status,
+                'Guarantor Name': loan.guarantorName || '',
+                'Guarantor Phone': loan.guarantorPhone || '',
+                'Guarantor Email': loan.guarantorEmail || '',
+                'Guarantor Address': loan.guarantorAddress || '',
+                'Guarantor Relation': loan.guarantorRelation || '',
+                'Lender Email': loan.lenderEmail || '',
+                'Notes': loan.notes || '',
+                'Date Added': new Date(loan.dateAdded).toLocaleString()
+            }));
+
+            // Create workbook and worksheet
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(excelData);
+
+            // Set column widths
+            ws['!cols'] = [
+                {wch: 15}, // Invoice Number
+                {wch: 20}, // Borrower Name
+                {wch: 15}, // Borrower Phone
+                {wch: 25}, // Borrower Email
+                {wch: 15}, // Loan Amount
+                {wch: 15}, // Interest Rate
+                {wch: 15}, // Interest Amount
+                {wch: 15}, // Total Amount
+                {wch: 12}, // Loan Date
+                {wch: 12}, // Due Date
+                {wch: 10}, // Status
+                {wch: 20}, // Guarantor Name
+                {wch: 15}, // Guarantor Phone
+                {wch: 25}, // Guarantor Email
+                {wch: 30}, // Guarantor Address
+                {wch: 20}, // Guarantor Relation
+                {wch: 25}, // Lender Email
+                {wch: 30}, // Notes
+                {wch: 20}  // Date Added
+            ];
+
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, 'Loan Records');
+
+            // Generate filename with current date
+            const today = new Date().toISOString().split('T')[0];
+            const filename = `Loan_Records_${today}.xlsx`;
+
+            // Save file
+            XLSX.writeFile(wb, filename);
+            
+            alert(`Data exported successfully to ${filename}`);
+        }
+
+        // Generate Invoice PDF
+        function generateInvoice(loan) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Header
+            doc.setFillColor(45, 55, 72);
+            doc.rect(0, 0, 210, 40, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(24);
+            doc.text('LOAN INVOICE', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(12);
+            doc.text(loan.invoiceNumber || 'INV-' + loan.id, 105, 30, { align: 'center' });
+
+            // Reset text color
+            doc.setTextColor(0, 0, 0);
+            
+            // Loan Details
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.text('Borrower Information', 20, 55);
+            
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'normal');
+            doc.text(`Name: ${loan.borrowerName}`, 20, 65);
+            doc.text(`Phone: ${loan.phone || 'N/A'}`, 20, 72);
+            doc.text(`Email: ${loan.borrowerEmail || 'N/A'}`, 20, 79);
+
+            // Guarantor Details
+            if (loan.guarantorName) {
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Guarantor Information', 20, 95);
+                
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Name: ${loan.guarantorName}`, 20, 105);
+                doc.text(`Phone: ${loan.guarantorPhone || 'N/A'}`, 20, 112);
+                doc.text(`Email: ${loan.guarantorEmail || 'N/A'}`, 20, 119);
+                doc.text(`Address: ${loan.guarantorAddress || 'N/A'}`, 20, 126);
+                doc.text(`Relation: ${loan.guarantorRelation || 'N/A'}`, 20, 133);
+            }
+
+            // Loan Details
+            const yPos = loan.guarantorName ? 150 : 95;
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.text('Loan Details', 20, yPos);
+
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'normal');
+            doc.text(`Loan Amount: $${parseFloat(loan.loanAmount).toFixed(2)}`, 20, yPos + 10);
+            doc.text(`Interest Rate: ${loan.interestRate}%`, 20, yPos + 17);
+            doc.text(`Interest Amount: $${loan.interestAmount}`, 20, yPos + 24);
+            
+            doc.setFont(undefined, 'bold');
+            doc.setFontSize(12);
+            doc.text(`Total Amount Due: $${loan.totalAmount}`, 20, yPos + 34);
+            
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(11);
+            doc.text(`Loan Date: ${new Date(loan.loanDate).toLocaleDateString()}`, 20, yPos + 44);
+            doc.text(`Due Date: ${new Date(loan.dueDate).toLocaleDateString()}`, 20, yPos + 51);
+            doc.text(`Status: ${loan.status}`, 20, yPos + 58);
+
+            if (loan.notes) {
+                doc.text(`Notes: ${loan.notes}`, 20, yPos + 68);
+            }
+
+            // Footer
+            doc.setFontSize(9);
+            doc.setTextColor(128, 128, 128);
+            doc.text(`Generated on: ${new Date().toLocaleString()}`, 105, 280, { align: 'center' });
+            doc.text('This is a computer-generated invoice', 105, 285, { align: 'center' });
+
+            // Save PDF
+            const filename = `Invoice_${loan.invoiceNumber || loan.id}_${loan.borrowerName.replace(/\s+/g, '_')}.pdf`;
+            doc.save(filename);
+            
+            return filename;
+        }
+
+        // Send Email Notification
+        function sendEmailNotification(loan) {
+            const subject = encodeURIComponent(`New Loan Record - ${loan.borrowerName} - ${loan.invoiceNumber || 'INV-' + loan.id}`);
+            
+            const body = encodeURIComponent(`Dear Lender,
+
+A new loan record has been created:
+
+BORROWER INFORMATION:
+Name: ${loan.borrowerName}
+Phone: ${loan.phone || 'N/A'}
+Email: ${loan.borrowerEmail || 'N/A'}
+
+GUARANTOR INFORMATION:
+Name: ${loan.guarantorName || 'N/A'}
+Phone: ${loan.guarantorPhone || 'N/A'}
+Email: ${loan.guarantorEmail || 'N/A'}
+Address: ${loan.guarantorAddress || 'N/A'}
+Relation: ${loan.guarantorRelation || 'N/A'}
+
+LOAN DETAILS:
+Invoice Number: ${loan.invoiceNumber || 'INV-' + loan.id}
+Loan Amount: $${parseFloat(loan.loanAmount).toFixed(2)}
+Interest Rate: ${loan.interestRate}%
+Interest Amount: $${loan.interestAmount}
+Total Amount Due: $${loan.totalAmount}
+Loan Date: ${new Date(loan.loanDate).toLocaleDateString()}
+Due Date: ${new Date(loan.dueDate).toLocaleDateString()}
+Status: ${loan.status}
+Notes: ${loan.notes || 'N/A'}
+
+Created on: ${new Date(loan.dateAdded).toLocaleString()}
+
+This is an automated notification from your Money Lending Management System.`);
+
+            const mailtoLink = `mailto:${loan.lenderEmail}?subject=${subject}&body=${body}`;
+            
+            window.open(mailtoLink, '_blank');
+            
+            alert('Email notification opened! Please send the email from your email client.');
+        }
+
+        // Send WhatsApp Notifications
+        function sendWhatsAppNotifications(loan) {
+            // Message for borrower
+            const borrowerMessage = `Hello ${loan.borrowerName},
+
+This is a confirmation of your loan:
+
+*Invoice Number:* ${loan.invoiceNumber || 'INV-' + loan.id}
+*Loan Amount:* $${parseFloat(loan.loanAmount).toFixed(2)}
+*Interest Rate:* ${loan.interestRate}%
+*Total Amount Due:* $${loan.totalAmount}
+*Due Date:* ${new Date(loan.dueDate).toLocaleDateString()}
+*Status:* ${loan.status}
+
+Please make payment before the due date to avoid penalties.`;
+
+            // Message for guarantor
+            const guarantorMessage = `Hello ${loan.guarantorName || 'Guarantor'},
+
+You have been listed as a guarantor for:
+
+*Borrower:* ${loan.borrowerName}
+*Invoice Number:* ${loan.invoiceNumber || 'INV-' + loan.id}
+*Loan Amount:* $${parseFloat(loan.loanAmount).toFixed(2)}
+*Total Amount Due:* $${loan.totalAmount}
+*Due Date:* ${new Date(loan.dueDate).toLocaleDateString()}
+
+Thank you for your support.`;
+
+            let notification = 'WhatsApp Notifications:\n\n';
+            
+            if (loan.phone) {
+                const borrowerPhone = loan.phone.replace(/[^0-9]/g, '');
+                const borrowerWhatsAppUrl = `https://wa.me/${borrowerPhone}?text=${encodeURIComponent(borrowerMessage)}`;
+                notification += `✅ Borrower WhatsApp link generated\n`;
+                window.open(borrowerWhatsAppUrl, '_blank');
+            } else {
+                notification += `⚠️ No phone number for borrower\n`;
+            }
+
+            if (loan.guarantorPhone) {
+                const guarantorPhone = loan.guarantorPhone.replace(/[^0-9]/g, '');
+                const guarantorWhatsAppUrl = `https://wa.me/${guarantorPhone}?text=${encodeURIComponent(guarantorMessage)}`;
+                notification += `✅ Guarantor WhatsApp link generated\n`;
+                setTimeout(() => window.open(guarantorWhatsAppUrl, '_blank'), 1000);
+            } else {
+                notification += `⚠️ No phone number for guarantor\n`;
+            }
+
+            alert(notification + '\nWhatsApp web will open in new tabs. Please send the messages.');
+        }
+
+        // Clear all data
+        function clearAllData() {
+            if (confirm('Are you sure you want to delete all loan records? This cannot be undone!')) {
+                loanRecords = [];
+                saveToLocalStorage();
+                displayRecords();
+                alert('All records have been cleared!');
+            }
+        }
+
+        // Initial display
+        displayRecords();
+
+        // Payment Collection Functions
+        function openPaymentModal(loan) {
+            currentLoanForPayment = loan;
+            const modal = document.getElementById('paymentModal');
+            
+            // Ensure payments array exists
+            if (!loan.payments) {
+                loan.payments = [];
+                loan.principalPaid = 0;
+                loan.interestPaid = 0;
+            }
+
+            // Calculate outstanding amounts
+            const principalOutstanding = parseFloat(loan.loanAmount) - (loan.principalPaid || 0);
+            const interestOutstanding = parseFloat(loan.interestAmount) - (loan.interestPaid || 0);
+            const totalOutstanding = principalOutstanding + interestOutstanding;
+
+            // Display loan summary
+            const summaryHTML = `
+                <div class="accounting-section">
+                    <h3>Loan Summary - ${loan.borrowerName}</h3>
+                    <div class="accounting-grid">
+                        <div class="accounting-card">
+                            <h4>Principal Outstanding</h4>
+                            <div class="amount">$${principalOutstanding.toFixed(2)}</div>
+                            <small>of $${parseFloat(loan.loanAmount).toFixed(2)}</small>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Interest Outstanding</h4>
+                            <div class="amount">$${interestOutstanding.toFixed(2)}</div>
+                            <small>of $${parseFloat(loan.interestAmount).toFixed(2)}</small>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Total Outstanding</h4>
+                            <div class="amount">$${totalOutstanding.toFixed(2)}</div>
+                            <small>of $${parseFloat(loan.totalAmount).toFixed(2)}</small>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Total Paid</h4>
+                            <div class="amount" style="color: #48bb78;">$${((loan.principalPaid || 0) + (loan.interestPaid || 0)).toFixed(2)}</div>
+                            <small>${loan.payments ? loan.payments.length : 0} payments</small>
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${((((loan.principalPaid || 0) + (loan.interestPaid || 0)) / parseFloat(loan.totalAmount)) * 100).toFixed(0)}%"></div>
+                    </div>
+                    <small style="display: block; text-align: center; margin-top: 5px;">
+                        ${((((loan.principalPaid || 0) + (loan.interestPaid || 0)) / parseFloat(loan.totalAmount)) * 100).toFixed(1)}% Paid
+                    </small>
+                </div>
+            `;
+            
+            document.getElementById('loanSummary').innerHTML = summaryHTML;
+            document.getElementById('paymentDate').valueAsDate = new Date();
+            
+            // Display payment history
+            displayPaymentHistory(loan);
+            
+            modal.style.display = 'block';
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').style.display = 'none';
+            document.getElementById('paymentForm').reset();
+            currentLoanForPayment = null;
+        }
+
+        function displayPaymentHistory(loan) {
+            const historyDiv = document.getElementById('paymentHistory');
+            
+            if (!loan.payments || loan.payments.length === 0) {
+                historyDiv.innerHTML = '<p style="text-align: center; color: #a0aec0; margin-top: 20px;">No payment history yet</p>';
+                return;
+            }
+
+            let historyHTML = '<h3 style="margin-top: 20px; color: #2d3748;">Payment History</h3>';
+            
+            loan.payments.forEach(payment => {
+                historyHTML += `
+                    <div class="payment-item">
+                        <strong>$${parseFloat(payment.amount).toFixed(2)}</strong> - ${payment.type}
+                        <br><small>${new Date(payment.date).toLocaleDateString()} | ${payment.method}</small>
+                        ${payment.note ? `<br><small>Note: ${payment.note}</small>` : ''}
+                    </div>
+                `;
+            });
+            
+            historyDiv.innerHTML = historyHTML;
+        }
+
+        // Payment form submission
+        document.getElementById('paymentForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentLoanForPayment) return;
+
+            const paymentAmount = parseFloat(document.getElementById('paymentAmount').value);
+            const paymentType = document.getElementById('paymentType').value;
+            const paymentDate = document.getElementById('paymentDate').value;
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const paymentNote = document.getElementById('paymentNote').value;
+
+            const payment = {
+                id: Date.now(),
+                amount: paymentAmount,
+                type: paymentType,
+                date: paymentDate,
+                method: paymentMethod,
+                note: paymentNote,
+                timestamp: new Date().toISOString()
+            };
+
+            // Initialize if needed
+            if (!currentLoanForPayment.payments) {
+                currentLoanForPayment.payments = [];
+                currentLoanForPayment.principalPaid = 0;
+                currentLoanForPayment.interestPaid = 0;
+            }
+
+            // Update principal and interest paid based on payment type
+            if (paymentType === 'Principal') {
+                currentLoanForPayment.principalPaid = (currentLoanForPayment.principalPaid || 0) + paymentAmount;
+            } else if (paymentType === 'Interest') {
+                currentLoanForPayment.interestPaid = (currentLoanForPayment.interestPaid || 0) + paymentAmount;
+            } else if (paymentType === 'Both') {
+                // Split payment between interest and principal
+                const interestOutstanding = parseFloat(currentLoanForPayment.interestAmount) - (currentLoanForPayment.interestPaid || 0);
+                
+                if (interestOutstanding > 0) {
+                    const interestPayment = Math.min(paymentAmount, interestOutstanding);
+                    const principalPayment = paymentAmount - interestPayment;
+                    
+                    currentLoanForPayment.interestPaid = (currentLoanForPayment.interestPaid || 0) + interestPayment;
+                    currentLoanForPayment.principalPaid = (currentLoanForPayment.principalPaid || 0) + principalPayment;
+                } else {
+                    currentLoanForPayment.principalPaid = (currentLoanForPayment.principalPaid || 0) + paymentAmount;
+                }
+            }
+
+            // Add payment to history
+            currentLoanForPayment.payments.push(payment);
+
+            // Update loan status if fully paid
+            const totalPaid = (currentLoanForPayment.principalPaid || 0) + (currentLoanForPayment.interestPaid || 0);
+            const totalDue = parseFloat(currentLoanForPayment.totalAmount);
+            
+            if (totalPaid >= totalDue - 0.01) { // Allow for rounding errors
+                currentLoanForPayment.status = 'Paid';
+            }
+
+            // Update the loan in the records array
+            const loanIndex = loanRecords.findIndex(l => l.id === currentLoanForPayment.id);
+            if (loanIndex !== -1) {
+                loanRecords[loanIndex] = currentLoanForPayment;
+            }
+
+            saveToLocalStorage();
+            displayRecords();
+            
+            alert(`Payment of $${paymentAmount.toFixed(2)} recorded successfully!`);
+            
+            // Refresh the modal
+            openPaymentModal(currentLoanForPayment);
+            document.getElementById('paymentForm').reset();
+            document.getElementById('paymentDate').valueAsDate = new Date();
+        });
+
+        // Accounting Report Function
+        function showAccountingReport() {
+            const modal = document.getElementById('accountingModal');
+            
+            // Calculate overall statistics
+            let totalLent = 0;
+            let totalInterestExpected = 0;
+            let totalPrincipalCollected = 0;
+            let totalInterestCollected = 0;
+            let totalOutstanding = 0;
+            let activeLoansCount = 0;
+            let paidLoansCount = 0;
+            let overdueLoansCount = 0;
+
+            const today = new Date();
+            
+            loanRecords.forEach(loan => {
+                totalLent += parseFloat(loan.loanAmount);
+                totalInterestExpected += parseFloat(loan.interestAmount);
+                totalPrincipalCollected += (loan.principalPaid || 0);
+                totalInterestCollected += (loan.interestPaid || 0);
+                
+                const principalOutstanding = parseFloat(loan.loanAmount) - (loan.principalPaid || 0);
+                const interestOutstanding = parseFloat(loan.interestAmount) - (loan.interestPaid || 0);
+                totalOutstanding += principalOutstanding + interestOutstanding;
+
+                if (loan.status === 'Active') activeLoansCount++;
+                if (loan.status === 'Paid') paidLoansCount++;
+                if (loan.status === 'Overdue') overdueLoansCount++;
+            });
+
+            const totalCollected = totalPrincipalCollected + totalInterestCollected;
+            const totalExpected = totalLent + totalInterestExpected;
+            const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected * 100).toFixed(1) : 0;
+
+            let reportHTML = `
+                <div class="accounting-section">
+                    <h3>Overall Financial Summary</h3>
+                    <div class="accounting-grid">
+                        <div class="accounting-card">
+                            <h4>Total Lent (Principal)</h4>
+                            <div class="amount">$${totalLent.toFixed(2)}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Interest Expected</h4>
+                            <div class="amount">$${totalInterestExpected.toFixed(2)}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Total Expected</h4>
+                            <div class="amount">$${totalExpected.toFixed(2)}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Principal Collected</h4>
+                            <div class="amount" style="color: #48bb78;">$${totalPrincipalCollected.toFixed(2)}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Interest Collected</h4>
+                            <div class="amount" style="color: #48bb78;">$${totalInterestCollected.toFixed(2)}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Total Collected</h4>
+                            <div class="amount" style="color: #48bb78;">$${totalCollected.toFixed(2)}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Outstanding Balance</h4>
+                            <div class="amount" style="color: #f56565;">$${totalOutstanding.toFixed(2)}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Collection Rate</h4>
+                            <div class="amount" style="color: #667eea;">${collectionRate}%</div>
+                        </div>
+                    </div>
+                    
+                    <h4 style="margin-top: 20px;">Loan Status Distribution</h4>
+                    <div class="accounting-grid">
+                        <div class="accounting-card">
+                            <h4>Active Loans</h4>
+                            <div class="amount">${activeLoansCount}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Paid Loans</h4>
+                            <div class="amount" style="color: #48bb78;">${paidLoansCount}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Overdue Loans</h4>
+                            <div class="amount" style="color: #f56565;">${overdueLoansCount}</div>
+                        </div>
+                        <div class="accounting-card">
+                            <h4>Total Loans</h4>
+                            <div class="amount">${loanRecords.length}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accounting-section">
+                    <h3>Detailed Loan Breakdown</h3>
+                    <table style="font-size: 0.9em;">
+                        <thead>
+                            <tr>
+                                <th>Borrower</th>
+                                <th>Principal</th>
+                                <th>Interest</th>
+                                <th>Total Due</th>
+                                <th>Collected</th>
+                                <th>Outstanding</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            loanRecords.forEach(loan => {
+                const principalOutstanding = parseFloat(loan.loanAmount) - (loan.principalPaid || 0);
+                const interestOutstanding = parseFloat(loan.interestAmount) - (loan.interestPaid || 0);
+                const totalCollectedLoan = (loan.principalPaid || 0) + (loan.interestPaid || 0);
+                const totalOutstandingLoan = principalOutstanding + interestOutstanding;
+                
+                const statusClass = loan.status === 'Active' ? 'status-active' : 
+                                  loan.status === 'Paid' ? 'status-paid' : 'status-overdue';
+
+                reportHTML += `
+                    <tr>
+                        <td><strong>${loan.borrowerName}</strong></td>
+                        <td>$${parseFloat(loan.loanAmount).toFixed(2)}</td>
+                        <td>$${parseFloat(loan.interestAmount).toFixed(2)}</td>
+                        <td>$${parseFloat(loan.totalAmount).toFixed(2)}</td>
+                        <td style="color: #48bb78;"><strong>$${totalCollectedLoan.toFixed(2)}</strong></td>
+                        <td style="color: #f56565;"><strong>$${totalOutstandingLoan.toFixed(2)}</strong></td>
+                        <td><span class="status ${statusClass}">${loan.status}</span></td>
+                    </tr>
+                `;
+            });
+
+            reportHTML += `
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn btn-success" onclick="exportAccountingToExcel()">📥 Export Accounting Report</button>
+                    <button class="btn btn-danger" onclick="closeAccountingModal()">Close</button>
+                </div>
+            `;
+
+            document.getElementById('accountingReport').innerHTML = reportHTML;
+            modal.style.display = 'block';
+        }
+
+        function closeAccountingModal() {
+            document.getElementById('accountingModal').style.display = 'none';
+        }
+
+        // Export Accounting Report to Excel
+        function exportAccountingToExcel() {
+            const accountingData = loanRecords.map(loan => {
+                const principalOutstanding = parseFloat(loan.loanAmount) - (loan.principalPaid || 0);
+                const interestOutstanding = parseFloat(loan.interestAmount) - (loan.interestPaid || 0);
+                const totalCollected = (loan.principalPaid || 0) + (loan.interestPaid || 0);
+                const totalOutstanding = principalOutstanding + interestOutstanding;
+
+                return {
+                    'Invoice Number': loan.invoiceNumber || 'INV-' + loan.id,
+                    'Borrower Name': loan.borrowerName,
+                    'Principal Amount': parseFloat(loan.loanAmount),
+                    'Principal Paid': loan.principalPaid || 0,
+                    'Principal Outstanding': principalOutstanding,
+                    'Interest Amount': parseFloat(loan.interestAmount),
+                    'Interest Paid': loan.interestPaid || 0,
+                    'Interest Outstanding': interestOutstanding,
+                    'Total Amount': parseFloat(loan.totalAmount),
+                    'Total Collected': totalCollected,
+                    'Total Outstanding': totalOutstanding,
+                    'Collection %': ((totalCollected / parseFloat(loan.totalAmount)) * 100).toFixed(1),
+                    'Status': loan.status,
+                    'Loan Date': loan.loanDate,
+                    'Due Date': loan.dueDate,
+                    'Number of Payments': loan.payments ? loan.payments.length : 0
+                };
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(accountingData);
+
+            ws['!cols'] = [
+                {wch: 15}, {wch: 20}, {wch: 15}, {wch: 15}, {wch: 20},
+                {wch: 15}, {wch: 15}, {wch: 20}, {wch: 15}, {wch: 15},
+                {wch: 20}, {wch: 12}, {wch: 10}, {wch: 12}, {wch: 12}, {wch: 15}
+            ];
+
+            XLSX.utils.book_append_sheet(wb, ws, 'Accounting Report');
+
+            const today = new Date().toISOString().split('T')[0];
+            const filename = `Accounting_Report_${today}.xlsx`;
+            XLSX.writeFile(wb, filename);
+
+            alert(`Accounting report exported to ${filename}`);
+        }
+
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            const paymentModal = document.getElementById('paymentModal');
+            const accountingModal = document.getElementById('accountingModal');
+            
+            if (event.target == paymentModal) {
+                closePaymentModal();
+            }
+            if (event.target == accountingModal) {
+                closeAccountingModal();
+            }
+        }
+    </script>
+</body>
+</html>
